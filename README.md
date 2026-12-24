@@ -1,25 +1,27 @@
-# 纸质问卷录入与复核清单
+# Paper2Data
 
-[English](README.en.md) · [两页合成卷](examples/synthetic/questionnaire-sample.pdf) · [一行 Excel](examples/synthetic/extracted-data.xlsx) · [变量字典](templates/codebook.csv)
+[在线产品](https://paper2data.kniplab.com) · [English](README.en.md) · [两页合成卷 PDF](examples/synthetic/questionnaire-sample.pdf) · [导出 Excel 样例](examples/synthetic/extracted-data.xlsx) · [变量字典模板](templates/codebook.csv)
 
-问卷没有答题卡，怎样把扫描页整理成可交接的数据？先清点每份卷的页码，约定每个变量怎么记，再按原图复核。这里提供一套可下载、可离线检查的例子，适合科研团队在第一次试录和交接前共同核对。手录、双录和同版模板识别都可以使用这些清单。
+**Paper2Data** 是面向同版纸质问卷的批量识别与结构化导出工具，无需预印光学标记识别（OMR）专用答题卡。导入扫描 PDF 或图片后，系统按同版模板批量提取题项字段，提供左侧原图、右侧字段的逐页对照复核界面，最终将每份问卷（含跨页问卷）导出为结构化 Excel 中的 1 行。
 
-## 用两页练习一次
+核心识别与在线复核服务闭源运行于 [paper2data.kniplab.com](https://paper2data.kniplab.com)。本仓库开源配套的**纸质问卷录入与复核清单**、**两页合成问卷样例（`00123`）**与**离线 Python 校验脚本**，供课题组在试扫、双录或结构化交接前核对数据规范。
 
-打开 [第 1 页](examples/synthetic/page-1.png) 和 [第 2 页](examples/synthetic/page-2.png)。两页右上角都是 `00123`，它们应合到同一行。再看 [Excel 字典](examples/synthetic/codebook.xlsx)，确认题目、编码与来源页。
+## 合成样例对照（`00123`）
+
+打开 [第 1 页](examples/synthetic/page-1.png) 和 [第 2 页](examples/synthetic/page-2.png)。两页右上角问卷编号均为 `00123`，导出时合并为同一行记录；字段定义与编码说明见 [Excel 变量字典](examples/synthetic/codebook.xlsx)。
 
 | form_id | format | places | enjoyment | minutes | club | club_status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00123 | A | A,C | 4 | | | REVIEW |
 
-- 编号以文本保存。导入 [CSV](examples/synthetic/extracted-data.csv) 时显式指定文本类型，避免丢掉前导零。多选的 `"A,C"` 是同一个单元格。
-- 第 2 页的阅读分钟数没有填写，留空。明确写了 0 的情况下保留数字 0。
-- 读书会意愿有涂改，答案暂空并另记 `REVIEW`。这是一条待复核草稿。不能根据笔迹深浅自行推定意愿。
-- [原始样例包](examples/synthetic/synthetic-demo.zip) 中的 PDF、两份工作簿和说明与独立文件一致。整套样例均为程序生成，答案和状态预设，不能用来估计准确率。
+- **前导零保护**：问卷编号以文本保存。导入 [CSV 镜像](examples/synthetic/extracted-data.csv) 时请显式指定文本列，避免丢失前导零；多选题 `"A,C"` 保存在同一单元格内。
+- **漏填与零值区分**：第 2 页阅读分钟数未填写时留空；受访者明确填写 `0` 时保留数字 `0`。
+- **涂改待裁决标记**：读书会意愿同时存在涂改痕迹时，答案列留空并在状态列标记 `REVIEW`，交由人工对照原图裁决，不按笔迹深浅强行猜测。
+- [完整样例压缩包](examples/synthetic/synthetic-demo.zip) 内含合成 PDF、两份 Excel 工作簿与说明文件，全部由程序合成生成，仅用于演示编码与复核规范。
 
-## 运行校验
+## 离线数据校验
 
-下载并解压仓库后，在根目录使用 Python 3.9 或更新版本。只用标准库，不访问网络。Windows 可将 `python3` 换成 `py -3`。
+克隆或下载本仓库后，在根目录使用 Python 3.9+（仅依赖标准库，无需联网）即可运行校验：
 
 ```sh
 python3 scripts/validate.py --self-test
@@ -27,24 +29,22 @@ python3 scripts/validate.py
 python3 scripts/validate.py examples/synthetic/extracted-data.csv --expected 1
 ```
 
-默认命令核对两份工作簿、CSV、字典和 ZIP。预期有 1 份问卷、1 条待复核。以下命令演示交付拦截，预期以状态码 1 退出。
+默认检查涵盖五位文本编号、唯一性、列顺序、预期行数、单选与量表值域、多选去重排序、整数分钟数与未决复核状态。由于样例中保留了 1 条 `REVIEW` 待裁决记录，执行最终交付门禁检查时会按预期拦截并以状态码 `1` 退出：
 
 ```sh
 python3 scripts/validate.py --final
 ```
 
-对同结构 UTF-8 CSV，使用 `python3 scripts/validate.py my-data.csv --expected 120 --final`，把 120 改成清点表中的交付份数。检查包括五位文本编号、唯一性、列顺序、行数、单选与量表范围、多选排序与去重、分钟数和未决状态。错误会标明行号或原因。请在仓库外保存实际项目文件。
+正式项目可复制 [变量字典模板](templates/codebook.csv)，按实际问卷版次调整变量定义、跳答规则与校验脚本（请将真实调研数据保存在公开仓库之外）。
 
-校验器只支持本例的七列规则。正式项目应复制 [字典模板](templates/codebook.csv)，按版次修改变量、选项、跳答和缺失定义，同时调整脚本与测试。多波次研究可用“匿名编号、波次、角色”作为复合键。脚本无法判断原图归属、裁决是否正确或授权是否充分。
+## 纸质问卷数据处理清单
 
-## 从收卷到交付
+1. [收卷与试扫清单](checklists/intake.md) — 核对调研授权、问卷版次、每份固定页数与缺页/漏扫异常。
+2. [原图复核与裁决清单](checklists/review.md) — 区分漏填、跳答与涂改，保留复核记录或独立双录底稿。
+3. [数据交接与留存清单](checklists/handover.md) — 对齐编号集合、变量字典版本与统计软件重开自检。
 
-1. [收卷与试扫](checklists/intake.md) 记录授权、版次、应有页数和异常。缺一页会使后续固定分组错位。
-2. [原图核对与裁决](checklists/review.md) 区分漏填和涂改，记录差异与裁决。研究要求独立双录时，保留两套独立结果。
-3. [交接与留存](checklists/handover.md) 对齐编号集合、复核清单和字典版本，重开数据文件，再确认保管与返还安排。
+## 隐私边界与许可
 
-## 来源与许可
+本仓库与 [Paper2Data 案例页](https://paper2data.kniplab.com/case-study) 共用同一套合成样例，使用清单与校验脚本无需注册账号。**请勿在公开仓库、Issue 或 Pull Request 中上传任何含受访者信息的真实答卷、扫描原图或身份对照表。** 使用在线识别服务前请确认课题组数据处理规范，详见 [数据处理与安全说明](https://paper2data.kniplab.com/security)。
 
-本仓库由 [Paper2Data](https://paper2data.kniplab.com) 项目维护者整理，与[案例页](https://paper2data.kniplab.com/case-study)共用同一份合成样例。使用清单和脚本无需注册或购买服务。请勿在公开仓库、Issue 或讨论中提交真实问卷、身份映射或个人资料。涉及云端服务前，请核对研究授权和[数据处理边界](https://paper2data.kniplab.com/security)。
-
-本仓库按 [MIT 许可](LICENSE) 发布。
+本仓库文档、合成样例与校验脚本按 [MIT 许可](LICENSE) 发布。
