@@ -1,0 +1,8 @@
+Variable,Question,Type,Coding and review rule,Page,Version,Allowed values,Blank policy,中文字段
+form_id,Form ID,Text,"Five digits, preserve leading zeros",1,demo-v1,00000–99999 (text),Required,问卷编号
+format,Q1. Preferred reading format,Single,"A = Print, B = Digital",1,demo-v1,A|B,Required,阅读方式
+places,Q2. Reading locations,Multiple,"A = Home, B = Cafe, C = Library. Comma separated.",1,demo-v1,A|B|C (unique ordered set),Required,阅读地点
+enjoyment,Q3. I enjoy reading,Likert,"1 = Strongly disagree, 5 = Strongly agree",2,demo-v1,1|2|3|4|5,Required,阅读兴趣
+minutes,Q4. Minutes per day,Number,Blank = missing. A recorded zero is valid.,2,demo-v1,Nonnegative whole minutes,"Missing, zero is valid",每日阅读分钟数
+club,Q5. Interested in a book club,Single,"A = Yes, B = No. Blank with REVIEW = ambiguous.",2,demo-v1,A|B,Only with REVIEW,读书会意愿
+club_status,Manual review flag,Text,REVIEW = inspect crossed marks before coding,2,demo-v1,REVIEW,Empty if club is coded,读书会意愿复核状态
